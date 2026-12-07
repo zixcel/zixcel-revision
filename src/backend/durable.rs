@@ -1,6 +1,6 @@
 // Revision foundation 0.10.0: extracted unchanged mechanics; no domain policy.
 use super::{Backend, CommitState, Failure};
-use redb::{Database, ReadableTable, TableDefinition};
+use redb::{Database, ReadableTable, TableDefinition, backends::FileBackend};
 use std::path::Path;
 
 const IMAGE: TableDefinition<&str, &[u8]> = TableDefinition::new("zixcel_commit_image");
@@ -30,8 +30,9 @@ impl RedbBackend {
             .create_new(true)
             .open(path.as_ref())
             .map_err(|_| Failure::Storage)?;
+        let backend = FileBackend::new(file).map_err(|_| Failure::Storage)?;
         let database = Database::builder()
-            .create_file(file)
+            .create_with_backend(backend)
             .map_err(|_| Failure::Storage)?;
         let write = database.begin_write().map_err(|_| Failure::Storage)?;
         {
